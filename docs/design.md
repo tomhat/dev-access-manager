@@ -36,3 +36,14 @@ Temporary access management for development environments.
 - Apache 2.4 only for now. Version-specific syntax (e.g. 2.2 `Allow from`) is a
   planned extension via a swappable rule renderer — see
   `docs/plans/issue-3-htaccess-generator.md`.
+
+## Test Environments
+
+- Unit tests (PHPUnit) cover the generated output itself and run without any
+  server (`composer test`). They are the required, always-green suite.
+- The PHP built-in server does not evaluate `.htaccess`, so Apache behavior is
+  verified separately in an **optional** Docker-based Apache environment
+  (`docker compose up`, serving `public/` with `AllowOverride All`). It confirms
+  that generated allowlists actually take effect, and is deliberately not a
+  dependency of the unit tests — see
+  `docs/plans/issue-4-local-apache-test-environment.md`.

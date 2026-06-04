@@ -132,6 +132,67 @@ Notes / current limitations:
 - With no active entries the marker block is still written as
   `Require all denied` so that "nobody is allowed" is explicit in the file.
 
+## Local Apache Test Environment (optional)
+
+The PHP built-in server (`php -S`) is convenient for basic UI work but **does not
+evaluate `.htaccess`**. Because safe `.htaccess` allowlist generation is a core
+feature, an optional Docker-based Apache environment is provided to verify that
+generated rules actually take effect.
+
+This environment is **optional**. It is not required for unit tests —
+`composer test` runs without Docker.
+
+### Requirements
+
+- Docker and Docker Compose
+
+### Start / stop
+
+~~~sh
+docker compose up            # start, then open http://localhost:8080/
+docker compose up -d         # start in the background
+docker compose down          # stop and remove
+docker compose up --build    # rebuild after changing the Apache config
+~~~
+
+The container serves `public/` as the document root with `AllowOverride All`, so
+a `.htaccess` placed in `public/` is evaluated by Apache. If port `8080` is
+already in use, change the host side of the mapping in `docker-compose.yml`.
+
+### Verify that `.htaccess` is evaluated
+
+A `200` response alone does not prove `.htaccess` is read. Toggle the allowlist
+and watch the status code change:
+
+~~~sh
+cp public/.htaccess.example public/.htaccess   # denies everyone -> 403
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8080/   # expect 403
+~~~
+
+Replace the block body with `Require all granted` and the same request returns
+`200`. A `403`/`200` toggle confirms Apache is evaluating `.htaccess` (with
+`AllowOverride None` you would get `200` either way).
+
+The smoke test script automates this check:
+
+~~~sh
+docker compose up -d
+scripts/apache-smoke-test.sh
+~~~
+
+The real `public/.htaccess` is **git-ignored** so generated or real allowlist
+data is never committed; only `public/.htaccess.example` is tracked.
+
+### Notes
+
+- **`AllowOverride All` is intentional for testing.** Production / shared hosting
+  may disallow or ignore `.htaccess` regardless. This environment is not a
+  production template.
+- **Source IP behind Docker is the bridge gateway**, not `127.0.0.1`. To test
+  `Require ip` matching, check the `REMOTE_ADDR` shown by `public/index.php` and
+  use that address. See
+  [docs/plans/issue-4-local-apache-test-environment.md](docs/plans/issue-4-local-apache-test-environment.md).
+
 ## Status
 
 This project is currently under active development.

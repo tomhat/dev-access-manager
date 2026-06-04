@@ -5,6 +5,10 @@
 /data/
 *.jsonl
 
+# Generated allowlist for the local Apache test env (never commit; use the
+# .htaccess.example as a starting point). See Issue #4.
+/public/.htaccess
+
 # PHPUnit
 /.phpunit.cache/
 .phpunit.result.cache
