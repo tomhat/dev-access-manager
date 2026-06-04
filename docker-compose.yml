@@ -1,0 +1,26 @@
+# dev-access-manager: optional local Apache test environment (Issue #4).
+#
+# This is NOT required for unit tests. `composer test` / phpunit run without
+# Docker. Use this only to verify that generated .htaccess allowlists are
+# actually evaluated by a real Apache.
+#
+#   docker compose up            # start (http://localhost:8080/)
+#   docker compose up -d         # start detached
+#   docker compose down          # stop and remove
+#
+# Rebuild after changing the Apache config:
+#   docker compose up --build
+
+services:
+  apache:
+    build:
+      context: .
+      dockerfile: docker/apache/Dockerfile
+    ports:
+      # Host 8080 -> container 80. Change the left side if 8080 is in use.
+      - "8080:80"
+    volumes:
+      # Bind-mount the project so code and .htaccess edits apply without a
+      # rebuild. The Apache config is baked into the image (see Dockerfile),
+      # so changing the config still requires `--build`.
+      - ./:/var/www/html
