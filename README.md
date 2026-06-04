@@ -87,6 +87,51 @@ Example:
 {"ip":"5.6.7.8","memo":"External Developer","expires_at":"2026-06-15 23:59:59"}
 ~~~
 
+## .htaccess Generation
+
+Active access entries can be rendered into an Apache **2.4** allowlist and written
+into a target `.htaccess` file.
+
+Only the region between these markers is generated or replaced — everything else
+in the file is preserved verbatim:
+
+~~~apache
+# BEGIN dev-access-manager
+<RequireAny>
+    Require ip 1.2.3.4
+    Require ip 5.6.7.8
+</RequireAny>
+# END dev-access-manager
+~~~
+
+The IPs are combined with `<RequireAny>`, so a client matching **any** one of
+them is allowed (OR). With no active entries the block denies everyone:
+
+~~~apache
+# BEGIN dev-access-manager
+Require all denied
+# END dev-access-manager
+~~~
+
+Behavior:
+
+- Expired entries (`expires_at` at or before now) are excluded.
+- IP addresses are validated; IPv4, IPv6, and CIDR ranges are supported. Invalid
+  addresses are skipped (and can be reported via a callback).
+- Preview without writing via `render()`; write atomically via `write()`.
+- Writes use file locking and a temp-file + `rename()` swap so the target is
+  never left half-written.
+- If the existing file has broken markers (missing, duplicated, or out of order),
+  the write is **refused** rather than risking damage to unrelated configuration.
+  Fix or remove the stray markers by hand, then re-run.
+
+Notes / current limitations:
+
+- Apache **2.4** (`Require ip`) only. Apache 2.2 (`Order` / `Allow from`) is not
+  yet supported; the generator is structured so other syntaxes can be added later.
+- With no active entries the marker block is still written as
+  `Require all denied` so that "nobody is allowed" is explicit in the file.
+
 ## Status
 
 This project is currently under active development.
