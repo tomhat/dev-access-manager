@@ -22,7 +22,9 @@ Temporary access management for development environments.
 
 ## .htaccess Generation (HtaccessWriter)
 
-- Generates an Apache 2.4 `Require ip` allowlist from active entries.
+- Generates an Apache 2.4 `Require ip` allowlist from active entries, combined
+  with `<RequireAny>` (a client matching any listed IP is allowed). With no
+  active entries it emits `Require all denied`.
 - Marker-based updates: only the `# BEGIN/END dev-access-manager` block is
   touched; unrelated content is preserved.
 - Decoupled from storage: consumes an iterable of entries (`ip` / `expires_at`),

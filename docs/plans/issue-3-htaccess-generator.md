@@ -22,7 +22,7 @@ CLAUDE.md のアーキテクチャでいう `HtaccessWriter` コンポーネン�
 |---|---|
 | Load active access entries | エントリ列（`ip` / `expires_at`）を入力として受け取る |
 | Exclude expired entries | `expires_at` が現在時刻以前のエントリを除外 |
-| Generate Apache 2.4 compatible rules | `Require ip <addr>` 形式を生成（`<RequireAll>` で囲む） |
+| Generate Apache 2.4 compatible rules | `Require ip <addr>` 形式を生成（`<RequireAny>` = OR で囲む） |
 | Support multiple allowed IPs | 有効エントリごとに 1 行 `Require ip`、重複は排除 |
 | Write generated rules to an output file | 対象 `.htaccess` のマーカーブロックを更新（アトミック書込） |
 | Avoid overwriting unrelated content | マーカー外（BEGIN/END の外側）は完全保持 |
@@ -35,12 +35,15 @@ CLAUDE.md のアーキテクチャでいう `HtaccessWriter` コンポーネン�
 
   ```apache
   # BEGIN dev-access-manager
-  <RequireAll>
+  <RequireAny>
       Require ip 1.2.3.4
       Require ip 5.6.7.8
-  </RequireAll>
+  </RequireAny>
   # END dev-access-manager
   ```
+
+  複数 IP は OR 条件にしたいので `<RequireAny>` を使う
+  （`<RequireAll>` は全 IP 一致を要求し、単一クライアントでは誰も通れないため不可）。
 
   - 既存ファイルにマーカーが**ある**: BEGIN〜END の行範囲だけを差し替える。
   - 既存ファイルにマーカーが**ない**: ファイル末尾にブロックを追記する。
@@ -85,10 +88,9 @@ CLAUDE.md のアーキテクチャでいう `HtaccessWriter` コンポーネン�
   `write` は `render` の結果を既存ファイルにマージして書き込む。副作用の有無を明確に分ける。
 - **`replaceBlock` を純粋関数に**: 文字列 in / 文字列 out にして、
   「マーカーあり / なし / 破損 / 空ファイル」の分岐を I/O なしで網羅テストできるようにする。
-- **空エントリ時の挙動**: 有効エントリが 0 件でもマーカーブロック自体は出力する
-  （中身は `Require ip` 行なし）。
-  これにより「全員期限切れ → 誰も通さない」状態が `.htaccess` 上で明示される。
-  ※「`Require ip` が 0 行の `<RequireAll>` が全拒否になるか」は実機で要確認（§9）。
+- **空エントリ時の挙動**: 有効エントリが 0 件のときは `Require all denied` を出力する。
+  これにより「全員期限切れ → 誰も通さない」状態が `.htaccess` 上で明示的な拒否になる
+  （コメントのみでは何も制限されないため）。
 - **改行コード**: 出力は `\n` 統一。既存ファイルの末尾改行を保持し、追記時は前に空行を 1 つ入れて区切る。
 - **期限判定**: `expires_at`（`Y-m-d H:i:s` 文字列）を `$now` と比較。
   `$now` 以前を期限切れとして除外（README のフォーマットに準拠）。
@@ -130,8 +132,7 @@ tests/HtaccessWriterTest.php     // 単体テスト
 
 - **Apache 2.4 限定**: `Require ip` は 2.4 系の構文。2.2 系（`Order` / `Allow from`）は非対応。
   共有ホスティングが 2.2 の可能性があるため、ドキュメントに前提を明記する。
-- **0 件時の全拒否挙動**: 有効 IP が 0 件のときの `<RequireAll>` の振る舞いは実機検証が必要。
-  意図が「全拒否」と異なる場合は、明示的な拒否ルールへの変更を検討する。
+- **0 件時の全拒否**: 有効 IP が 0 件のときは `Require all denied` を明示出力し、確実に全拒否する。
 - **マーカー破損時**: 安全のため書き込みを中断（例外）。利用者が手で壊した場合の復旧手順を README に記載。
 - **配置場所への影響**: 生成ブロックを置く `.htaccess` の位置（`<Directory>` / `<Files>` 文脈）次第で
   挙動が変わる。本ツールはブロック生成のみを担い、配置の妥当性は利用者責任とする旨を明記。
@@ -162,10 +163,10 @@ tests/HtaccessWriterTest.php     // 単体テスト
   - `Apache24RuleRenderer`（本 Issue の既定）
 
     ```apache
-    <RequireAll>
+    <RequireAny>
         Require ip 1.2.3.4
         Require ip 5.6.7.8
-    </RequireAll>
+    </RequireAny>
     ```
 
   - `Apache22RuleRenderer`（将来）
@@ -187,7 +188,7 @@ tests/HtaccessWriterTest.php     // 単体テスト
 
 - **留意点 / 後で詰めること**
   - バージョンの**選択方法**: 設定での明示指定が無難（自動判定はサーバ署名に依存し不確実）。
-  - 「全拒否」表現がバージョンで異なる（2.4 は空 `<RequireAll>`、2.2 は `Deny from all`）。
+  - 「全拒否」表現がバージョンで異なる（2.4 は `Require all denied`、2.2 は `Deny from all`）。
     0 件時の挙動は Renderer ごとに定義する。
   - 本 Issue ではインターフェースを**先取りで切らず**、まず `Apache24RuleRenderer` 相当を
     `HtaccessWriter` 内に素直に実装し、2 つ目の書式が必要になった時点で抽出する

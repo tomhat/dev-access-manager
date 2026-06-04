@@ -124,15 +124,17 @@ final class HtaccessWriter
         $lines = [self::BEGIN_MARKER];
 
         if ($ips === []) {
-            // Keep the block present so "nobody is allowed" is explicit, but emit
-            // no Require lines.
-            $lines[] = '# No active entries.';
+            // No active entries: deny everyone explicitly.
+            $lines[] = 'Require all denied';
         } else {
-            $lines[] = '<RequireAll>';
+            // Any one of the listed IPs is enough to be allowed (OR), so use
+            // <RequireAny> rather than <RequireAll> (which would require every
+            // IP to match — impossible for a single client).
+            $lines[] = '<RequireAny>';
             foreach ($ips as $ip) {
                 $lines[] = '    Require ip ' . $ip;
             }
-            $lines[] = '</RequireAll>';
+            $lines[] = '</RequireAny>';
         }
 
         $lines[] = self::END_MARKER;

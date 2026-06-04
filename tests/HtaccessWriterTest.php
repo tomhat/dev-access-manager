@@ -43,10 +43,10 @@ final class HtaccessWriterTest extends TestCase
 
         $expected = implode("\n", [
             HtaccessWriter::BEGIN_MARKER,
-            '<RequireAll>',
+            '<RequireAny>',
             '    Require ip 1.2.3.4',
             '    Require ip 5.6.7.8',
-            '</RequireAll>',
+            '</RequireAny>',
             HtaccessWriter::END_MARKER,
         ]);
 
@@ -141,13 +141,13 @@ final class HtaccessWriterTest extends TestCase
         self::assertSame(['unparseable expires_at'], $invalid);
     }
 
-    public function testRenderWithNoActiveEntriesEmitsEmptyBlock(): void
+    public function testRenderWithNoActiveEntriesDeniesAll(): void
     {
         $out = $this->writer()->render([]);
 
         $expected = implode("\n", [
             HtaccessWriter::BEGIN_MARKER,
-            '# No active entries.',
+            'Require all denied',
             HtaccessWriter::END_MARKER,
         ]);
 

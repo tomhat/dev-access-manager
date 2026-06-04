@@ -97,10 +97,19 @@ in the file is preserved verbatim:
 
 ~~~apache
 # BEGIN dev-access-manager
-<RequireAll>
+<RequireAny>
     Require ip 1.2.3.4
     Require ip 5.6.7.8
-</RequireAll>
+</RequireAny>
+# END dev-access-manager
+~~~
+
+The IPs are combined with `<RequireAny>`, so a client matching **any** one of
+them is allowed (OR). With no active entries the block denies everyone:
+
+~~~apache
+# BEGIN dev-access-manager
+Require all denied
 # END dev-access-manager
 ~~~
 
@@ -120,8 +129,8 @@ Notes / current limitations:
 
 - Apache **2.4** (`Require ip`) only. Apache 2.2 (`Order` / `Allow from`) is not
   yet supported; the generator is structured so other syntaxes can be added later.
-- With no active entries the marker block is still written (with no `Require`
-  lines) so that "nobody is allowed" is explicit in the file.
+- With no active entries the marker block is still written as
+  `Require all denied` so that "nobody is allowed" is explicit in the file.
 
 ## Status
 
