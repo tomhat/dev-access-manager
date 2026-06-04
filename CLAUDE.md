@@ -20,18 +20,62 @@ Primary use cases:
 
 Before implementing changes, read these files in this order:
 
-1. `README.md` — project purpose, user-facing explanation, and use cases
-2. `docs/design.md` — design goals, scope, and non-goals
-3. GitHub Issues — implementation tasks and acceptance criteria
-4. Existing source code and tests
-
-If requirements conflict, prefer this order:
-
-1. Security and safety of access-control behavior
+1. `README.md`
 2. `docs/design.md`
 3. GitHub Issues
-4. `README.md`
-5. Existing implementation details
+4. Existing source code and tests
+
+## Task Planning Policy
+
+Before starting implementation:
+
+1. Read the relevant README, design documents, and GitHub Issues.
+2. Analyze the requested task.
+3. Break the work into smaller executable tasks.
+4. Identify dependencies between tasks.
+5. Determine the required quality level for each task.
+6. Present an implementation plan before making large changes.
+7. Prefer small and reviewable changes.
+
+Do not immediately start large-scale implementation without first creating a task breakdown.
+
+## Model Selection Policy
+
+When multiple AI models or agents are available, choose the lowest-cost model capable of safely and correctly completing the task.
+
+The goal is not to use the most powerful model everywhere.
+
+The goal is to achieve the best cost-performance ratio while maintaining quality.
+
+Low-cost models are suitable for:
+
+- Documentation formatting
+- Markdown cleanup
+- Boilerplate generation
+- Simple bug fixes
+- Test generation
+- File organization
+- Refactoring with clear requirements
+- Search and analysis tasks
+
+High-capability models should be used for:
+
+- Architecture design
+- Security-sensitive code
+- Access control logic
+- Requirement analysis
+- Complex debugging
+- Design reviews
+- Final implementation validation
+- Server configuration and `.htaccess` related decisions
+
+Preferred workflow:
+
+1. Analyze requirements
+2. Break work into tasks
+3. Delegate simple tasks to lower-cost models
+4. Use higher-capability models for architecture and critical decisions
+5. Review all generated work before merging
 
 ## Development Policy
 
@@ -60,101 +104,37 @@ Avoid:
 
 Initial components may include:
 
-- `JsonlStore` — low-level JSON Lines file storage
-- `AccessEntry` — access record value object or data model
-- `AccessRepository` — domain-level access entry operations
-- `IpDetector` — current client IP detection
-- `HtaccessWriter` — marker-based `.htaccess` allowlist generation
-- `cleanup.php` — CLI cleanup for expired entries
-- `public/index.php` — simple management interface
+- `JsonlStore`
+- `AccessEntry`
+- `AccessRepository`
+- `IpDetector`
+- `HtaccessWriter`
+- `cleanup.php`
+- `public/index.php`
 
 Keep JSON Lines storage as an implementation detail. The project value is temporary development access management, not a generic JSON Lines database.
 
 ## Implementation Priorities
 
-Start with GitHub Issues in order:
-
 1. Issue #1: v0.1 MVP
 2. Issue #2: JSON Lines Storage
 3. Issue #3: `.htaccess` Generator
 
-For each issue:
-
-1. Read the issue body carefully
-2. Check related README/design sections
-3. Implement the smallest useful version
-4. Add or update tests where practical
-5. Update documentation if behavior changes
-6. Summarize what changed and what remains
-
 ## Security Rules
 
-This project edits access-control data, so be conservative.
-
-Requirements:
-
 - Do not overwrite unrelated `.htaccess` content
-- Use marker-based updates for generated `.htaccess` sections
-- Exclude expired entries from generated allowlists
-- Validate IP addresses before writing them
-- Avoid trusting arbitrary forwarded headers by default
-- Use file locking for writes
-- Prefer atomic writes when replacing generated files
-- Never commit real access data, real IP allowlists, secrets, passwords, or server-specific private configuration
-
-Recommended `.htaccess` markers:
-
-~~~apache
-# BEGIN dev-access-manager
-Require ip 1.2.3.4
-Require ip 5.6.7.8
-# END dev-access-manager
-~~~
-
-## File and Directory Guidelines
-
-Suggested structure:
-
-~~~text
-dev-access-manager/
-├── README.md
-├── CLAUDE.md
-├── LICENSE
-├── composer.json
-├── public/
-│   └── index.php
-├── src/
-│   ├── AccessEntry.php
-│   ├── AccessRepository.php
-│   ├── HtaccessWriter.php
-│   ├── IpDetector.php
-│   └── JsonlStore.php
-├── data/
-│   └── .gitkeep
-├── bin/
-│   └── cleanup.php
-├── docs/
-│   ├── design.md
-│   ├── install.md
-│   └── shared-hosting.md
-└── tests/
-    └── JsonlStoreTest.php
-~~~
-
-`data/` should not contain real runtime data in the repository.
+- Use marker-based updates
+- Exclude expired entries
+- Validate IP addresses
+- Use file locking
+- Prefer atomic writes
+- Never commit real access data or secrets
 
 ## Documentation Rules
 
 Keep documentation practical and user-facing.
 
-When adding features, update one of these if needed:
-
-- `README.md` for user-visible overview and usage
-- `docs/design.md` for design decisions and scope
-- `docs/install.md` for setup instructions
-- Issue comments or PR descriptions for implementation notes
-
-Do not let documentation describe features that are not implemented unless they are clearly marked as planned.
+Update documentation when behavior changes.
 
 ## Worklog Style
 
@@ -163,6 +143,6 @@ When completing a task, summarize:
 - What was implemented
 - Files changed
 - How to test it
-- Known limitations or follow-up issues
+- Known limitations
 
 Prefer small, reviewable changes over large rewrites.
