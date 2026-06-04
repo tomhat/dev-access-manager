@@ -19,3 +19,18 @@ Temporary access management for development environments.
 - LDAP
 - OAuth
 - Firewall control
+
+## .htaccess Generation (HtaccessWriter)
+
+- Generates an Apache 2.4 `Require ip` allowlist from active entries.
+- Marker-based updates: only the `# BEGIN/END dev-access-manager` block is
+  touched; unrelated content is preserved.
+- Decoupled from storage: consumes an iterable of entries (`ip` / `expires_at`),
+  so it works without AccessRepository and is unit-testable in isolation.
+- Excludes expired entries, validates IPs (IPv4/IPv6/CIDR), and writes atomically
+  with file locking (temp file + `rename()`).
+- Refuses to write when existing markers are broken (mismatched / duplicated /
+  out of order), to avoid destructive edits.
+- Apache 2.4 only for now. Version-specific syntax (e.g. 2.2 `Allow from`) is a
+  planned extension via a swappable rule renderer — see
+  `docs/plans/issue-3-htaccess-generator.md`.
