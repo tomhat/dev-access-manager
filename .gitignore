@@ -1,0 +1,13 @@
+# Dependencies
+/vendor/
+
+# Real access data (never commit)
+/data/
+*.jsonl
+
+# PHPUnit
+/.phpunit.cache/
+.phpunit.result.cache
+
+# OS / editor
+.DS_Store
